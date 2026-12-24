@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Oued Irrigation Calculator</title>
+<style>
+  :root{
+    --bg:#f5f3ec; --card:#ffffff; --ink:#1f2521; --muted:#5c665e; --line:#dcd8cc;
+    --accent:#2f6b4f; --accent-soft:#e4efe8; --warn-bg:#fdf4dc; --warn-line:#d9a441;
+    --chip:#f3f6f2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header{max-width:1120px;margin:0 auto;padding:28px 20px 6px}
+  header h1{margin:0 0 4px;font-size:1.55rem;letter-spacing:-.01em}
+  header .sub{margin:0;color:var(--muted)}
+  .banner{max-width:1120px;margin:14px auto 0;padding:0 20px}
+  .banner div{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:10px 14px;font-size:.92rem}
+  main{max-width:1120px;margin:0 auto;padding:16px 20px 40px;display:grid;gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .card h2{margin:0 0 4px;font-size:1.18rem}
+  .card h2 .n{color:var(--accent);margin-right:6px}
+  .card p.note{margin:4px 0 14px;color:var(--muted);font-size:.86rem;max-width:78ch}
+  .controls{display:flex;flex-wrap:wrap;gap:12px 20px;margin:0 0 14px}
+  .controls label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted)}
+  .table-wrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:.86rem}
+  th{font-weight:600;text-align:left;padding:6px 6px;border-bottom:1.5px solid var(--line);white-space:nowrap;color:var(--muted);font-size:.78rem}
+  td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th.num,td.num{text-align:right}
+  tfoot td{font-weight:600;border-top:1.5px solid var(--line);border-bottom:none}
+  input[type=number],input[type=text],select{font:inherit;color:var(--ink);background:#fff;border:1px solid #c8c4b7;border-radius:5px;padding:3px 6px;width:74px;text-align:right}
+  input[type=text]{width:130px;text-align:left}
+  select{width:auto;text-align:left}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .rm{border:none;background:none;color:#a33;cursor:pointer;font-size:1.05rem;padding:0 4px;line-height:1}
+  .rm:hover{color:#d33}
+  .btn{font:inherit;cursor:pointer;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:7px;padding:5px 12px}
+  .btn:hover{background:var(--accent-soft)}
+  .btn.solid{background:var(--accent);color:#fff}
+  .btn.solid:hover{background:#26573f}
+  .btnrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .stat{background:var(--accent-soft);border-radius:9px;padding:9px 14px;min-width:140px}
+  .stat b{display:block;font-size:1.25rem;letter-spacing:-.01em}
+  .stat span{font-size:.76rem;color:var(--muted)}
+  .chart{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;height:190px;margin-top:6px}
+  .bcol{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .bwrap{flex:1;display:flex;align-items:flex-end}
+  .bar{width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+  .bv{font-size:.68rem;color:var(--muted);text-align:center}
+  .bm{font-size:.72rem;color:var(--muted);text-align:center}
+  .cap{font-size:.78rem;color:var(--muted);margin-top:2px}
+  details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  summary{cursor:pointer;font-weight:600;font-size:.9rem}
+  details .controls{margin:10px 0 8px}
+  footer{max-width:1120px;margin:0 auto;padding:0 20px 36px;color:var(--muted);font-size:.8rem}
+  .val{font-variant-numeric:tabular-nums}
+  .ok{color:var(--accent)}
+  @media print{
+    body{background:#fff}
+    .btn,.rm{display:none}
+    .card{break-inside:avoid;box-shadow:none}
+    input,select{border-color:#bbb}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>El Oued Irrigation Calculator</h1>
+  <p class="sub">Preliminary design tool · ET₀ · crop water demand · pump head and solar pumping · 5 ha mixed farm, Oued Souf</p>
+</header>
+<div class="banner">
+  <div><strong>Preliminary tool.</strong> The default values come from published El Oued data and assumptions in the assessment document. Replace them with your site data. The results are not a construction design.</div>
+</div>
+
+<main>
+  <!-- 1. Climate -->
+  <section class="card" id="climate">
+    <h2><span class="n">1</span>Climate and reference evapotranspiration (ET₀)</h2>
+    <p class="note">FAO-56 Penman–Monteith, monthly steps, mid-month day. Default climate: El Oued / Guemar station normals 1991–2020 (temperature, rain), NASA POWER (RH, wind at 2 m). Sunshine hours are set so that the default ET₀ matches the assessment document.</p>
+    <div class="controls">
+      <label>Latitude (°N)<input type="number" step="0.01" data-bind="lat" id="lat"></label>
+      <label>Elevation (m)<input type="number" step="1" data-bind="elev" id="elev"></label>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Month</th><th class="num">Tmax (°C)</th><th class="num">Tmin (°C)</th><th class="num">RH (%)</th>
+          <th class="num">Wind u₂ (m/s)</th><th class="num">Sunshine (h/d)</th><th class="num">Rain (mm)</th>
+          <th class="num">ET₀ (mm/d)</th><th class="num">ET₀ (mm/mo)</th>
+        </tr></thead>
+        <tbody id="climateBody"></tbody>
+      </table>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="et0Year">—</b><span>Annual ET₀ (mm)</span></div>
+      <div class="stat"><b id="rainYear">—</b><span>Annual rain (mm)</span></div>
+      <div class="stat"><b id="peakEt">—</b><span>Peak daily ET₀ (mm/d)</span></div>
+      <div class="stat"><b id="peakEtMonth">—</b><span>Peak ET₀ month</span></div>
+    </div>
+  </section>
+
+  <!-- 2. Crops -->
+  <section class="card" id="crops">
+    <h2><span class="n">2</span>Crops and water demand</h2>
+    <p class="note">ETc = Kc × ET₀ for the active months. Gross water = ETc / ((1 − LR) × Ea). LR is the leaching fraction (extra water to push salts below the root zone). Ea is the application efficiency. Volume (m³) = depth (mm) × area (ha) × 10. Kc for barley and tomato is the season-average value from the document’s stage curves.</p>
+    <div class="controls">
+      <label>Application efficiency Ea<input type="number" step="0.01" min="0.1" max="1" data-bind="ea" id="ea"></label>
+      <label>Peak-week factor<input type="number" step="0.01" data-bind="peakFactor" id="peakFactor"></label>
+      <label>Pumping hours per day (summer)<input type="number" step="0.1" data-bind="hours" id="hours"></label>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Crop</th><th class="num">Area (ha)</th><th class="num">Kc</th><th class="num">LR (%)</th>
+          <th>From</th><th>To</th>
+          <th class="num">ETc (mm/yr)</th><th class="num">Gross (mm/yr)</th>
+          <th class="num">Net (m³/yr)</th><th class="num">Gross (m³/yr)</th><th></th>
+        </tr></thead>
+        <tbody id="cropBody"></tbody>
+        <tfoot><tr>
+          <td>Total</td><td class="num" id="totalArea"></td><td colspan="6"></td>
+          <td class="num" id="totalNetV"></td><td class="num" id="totalGrossV"></td><td></td>
+        </tr></tfoot>
+      </table>
+    </div>
+    <div class="btnrow">
+      <button class="btn" data-act="addcrop">Add crop</button>
+      <button class="btn" data-act="reset">Reset all to El Oued defaults</button>
+    </div>
+
+    <h3 style="margin:20px 0 2px;font-size:.98rem">Monthly gross irrigation demand</h3>
+    <div class="chart" id="chart"></div>
+    <div class="cap">Gross demand in thousand m³ (m³ × 1,000) per month.</div>
+
+    <div class="stats">
+      <div class="stat"><b id="annualGross">—</b><span>Annual gross demand (m³/yr)</span></div>
+      <div class="stat"><b id="peakMonth">—</b><span>Peak month</span></div>
+      <div class="stat"><b id="peakDaily">—</b><span>Peak month mean (m³/day)</span></div>
+      <div class="stat"><b id="designDay">—</b><span>Design day (m³/day)</span></div>
+      <div class="stat"><b id="designQ">—</b><span>Design flow (m³/h)</span></div>
+    </div>
+
+    <details>
+      <summary>Leaching fraction helper (FAO-29)</summary>
+      <p class="note" style="margin-bottom:6px">ECe at 90% yield = threshold + 10 / slope. Drip (high frequency): LR = ECw / (2 × Max ECe). Conventional (surface, sprinkler): LR = ECw / (5 × ECe − ECw). Defaults: tomato (threshold 2.5, slope 9.9, Max ECe 12.6 dS/m) and ECw 4.1 dS/m.</p>
+      <div class="controls">
+        <label>Water ECw (dS/m)<input type="number" step="0.1" data-bind="leach" data-f="ecw" id="lEcw"></label>
+        <label>Threshold ECe (dS/m)<input type="number" step="0.1" data-bind="leach" data-f="thresh" id="lThresh"></label>
+        <label>Yield slope (% per dS/m)<input type="number" step="0.1" data-bind="leach" data-f="slope" id="lSlope"></label>
+        <label>Max ECe at zero yield (dS/m)<input type="number" step="0.1" data-bind="leach" data-f="maxEce" id="lMax"></label>
+      </div>
+      <div class="stats" style="margin-top:4px">
+        <div class="stat"><b id="lEce90">—</b><span>ECe at 90% yield (dS/m)</span></div>
+        <div class="stat"><b id="lLrDrip">—</b><span>LR, drip (%)</span></div>
+        <div class="stat"><b id="lLrConv">—</b><span>LR, conventional (%)</span></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- 3. Pump -->
+  <section class="card" id="pump">
+    <h2><span class="n">3</span>Pump head and solar pumping</h2>
+    <p class="note">The pump lifts and pressurises the design flow from Section 2. Total head = static level + drawdown + freeboard + emitter pressure + filter loss + pipe friction. Friction uses the Hazen–Williams equation. Power = ρ g Q H / (η pump × η motor). PV size = peak-day energy / (peak sun × performance ratio).</p>
+    <div class="controls">
+      <label>Static water level (m)<input type="number" step="1" data-bind="head" data-f="swl" id="hSwl"></label>
+      <label>Drawdown at design flow (m)<input type="number" step="1" data-bind="head" data-f="drawdown" id="hDd"></label>
+      <label>Freeboard and terrain rise (m)<input type="number" step="1" data-bind="head" data-f="freeboard" id="hFb"></label>
+      <label>Emitter pressure (m)<input type="number" step="1" data-bind="head" data-f="emitter" id="hEm"></label>
+      <label>Filter and fertigation loss (m)<input type="number" step="1" data-bind="head" data-f="filter" id="hFil"></label>
+      <label>Mainline length (m)<input type="number" step="10" data-bind="head" data-f="mainLen" id="hLen"></label>
+      <label>Mainline OD (mm)<input type="number" step="5" data-bind="head" data-f="mainOD" id="hOd"></label>
+      <label>SDR<input type="number" step="1" data-bind="head" data-f="sdr" id="hSdr"></label>
+      <label>Hazen–Williams C<input type="number" step="5" data-bind="head" data-f="c" id="hC"></label>
+      <label>Valve and manifold allowance (m)<input type="number" step="0.5" data-bind="head" data-f="valves" id="hVal"></label>
+    </div>
+    <div class="controls" style="border-top:1px solid var(--line);padding-top:12px">
+      <label>Pump efficiency<input type="number" step="0.01" data-bind="pump" data-f="etaP" id="pEtaP"></label>
+      <label>Motor and drive efficiency<input type="number" step="0.01" data-bind="pump" data-f="etaM" id="pEtaM"></label>
+      <label>Peak sun (kWh/m²/day)<input type="number" step="0.1" data-bind="pump" data-f="sunHours" id="pSun"></label>
+      <label>Performance ratio<input type="number" step="0.01" data-bind="pump" data-f="pr" id="pPr"></label>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="pQ">—</b><span>Design flow (m³/h)</span></div>
+      <div class="stat"><b id="pVel">—</b><span>Mainline velocity (m/s)</span></div>
+      <div class="stat"><b id="pFric">—</b><span>Friction incl. local (m)</span></div>
+      <div class="stat"><b id="pTdh">—</b><span>Total head (m)</span></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="pHyd">—</b><span>Hydraulic power (kW)</span></div>
+      <div class="stat"><b id="pElec">—</b><span>Electric input power (kW)</span></div>
+      <div class="stat"><b id="pSpec">—</b><span>Specific energy (kWh/m³)</span></div>
+      <div class="stat"><b id="pPeakDay">—</b><span>Peak-day energy (kWh/day)</span></div>
+      <div class="stat"><b id="pPv">—</b><span>PV array, calculated (kWp)</span></div>
+      <div class="stat"><b id="pPvSpec">—</b><span>PV array to specify (kWp)</span></div>
+      <div class="stat"><b id="pYear">—</b><span>Annual energy (kWh/yr)</span></div>
+    </div>
+    <p class="note" style="margin-top:14px;margin-bottom:0">Velocity guide: keep the mainline below 1.5 m/s. With pressure-compensating drippers, keep the inlet pressure at 1.0–1.5 bar (10–15 m). PV size is rounded up to the next 5 kWp. Add a margin for dust and high temperature.</p>
+  </section>
+</main>
+
+<footer>
+  Formulas: FAO-56 (Allen et al., 1998), FAO-29 (Ayers &amp; Westcot, 1985), Hazen–Williams. SI units. See the assessment document for sources, data labels [P], [C], [A] and [M], and the list of site data to collect.
+</footer>
+
+<script>
+'use strict';
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DAYS   = [31,28,31,30,31,30,31,31,30,31,30,31];
+const DOY    = [15,46,74,105,135,166,196,227,258,288,319,349];
+
+const DEFAULTS = {
+  lat: 33.36, elev: 76,
+  climate: [
+    {tmax:16.9, tmin:5.5,  rh:61, u2:1.91, sun:7.4,  rain:19.0},
+    {tmax:19.6, tmin:7.2,  rh:47, u2:2.07, sun:8.2,  rain:9.9},
+    {tmax:23.5, tmin:10.2, rh:39, u2:2.34, sun:8.7,  rain:11.1},
+    {tmax:27.6, tmin:14.3, rh:32, u2:2.54, sun:9.9,  rain:20.3},
+    {tmax:32.9, tmin:18.9, rh:28, u2:2.68, sun:11.1, rain:6.7},
+    {tmax:37.9, tmin:23.5, rh:25, u2:2.71, sun:11.8, rain:13.9},
+    {tmax:40.9, tmin:26.2, rh:23, u2:2.51, sun:12.6, rain:0.5},
+    {tmax:40.6, tmin:26.4, rh:26, u2:2.27, sun:11.8, rain:3.6},
+    {tmax:35.3, tmin:22.7, rh:36, u2:2.21, sun:10.1, rain:16.7},
+    {tmax:29.6, tmin:17.2, rh:43, u2:1.94, sun:9.1,  rain:10.1},
+    {tmax:22.5, tmin:10.8, rh:53, u2:1.94, sun:7.7,  rain:13.8},
+    {tmax:17.7, tmin:6.6,  rh:63, u2:1.84, sun:7.7,  rain:8.6}
+  ],
+  ea: 0.90, peakFactor: 1.15, hours: 11.3,
+  crops: [
+    {name:'Date palm',      area:3.0, kc:0.60, lr:8,  from:1,  to:12},
+    {name:'Olive',          area:0.5, kc:0.70, lr:15, from:1,  to:12},
+    {name:'Barley (winter)',area:1.0, kc:0.62, lr:8,  from:11, to:4},
+    {name:'Tomato',         area:0.8, kc:0.66, lr:17, from:10, to:3}
+  ],
+  head: {swl:40, drawdown:15, freeboard:5, emitter:15, filter:8, mainLen:250, mainOD:110, sdr:17, c:150, valves:3},
+  pump: {etaP:0.65, etaM:0.85, sunHours:5.5, pr:0.75},
+  leach: {ecw:4.1, thresh:2.5, slope:9.9, maxEce:12.6}
+};
+
+let state = clone(DEFAULTS);
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function fmt(v, d){
+  d = d || 0;
+  if (!Number.isFinite(v)) return '—';
+  return v.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function $(id){ return document.getElementById(id); }
+function setText(id, txt){ const el = $(id); if (el) el.textContent = txt; }
+
+/* ---------- FAO-56 Penman–Monteith, monthly step ---------- */
+function et0Month(c, latDeg, elev, monthIdx){
+  const J = DOY[monthIdx];
+  const lat = latDeg * Math.PI / 180;
+  const tmax = +c.tmax || 0, tmin = +c.tmin || 0;
+  const rh = Math.min(100, Math.max(1, +c.rh || 0));
+  const u2 = Math.max(0, +c.u2 || 0);
+  const tmean = (tmax + tmin) / 2;
+  const e0 = t => 0.6108 * Math.exp(17.27 * t / (t + 237.3));
+  const es = (e0(tmax) + e0(tmin)) / 2;
+  const ea = rh / 100 * es;
+  const delta = 4098 * e0(tmean) / Math.pow(tmean + 237.3, 2);
+  const P = 101.3 * Math.pow((293 - 0.0065 * elev) / 293, 5.26);
+  const gamma = 0.000665 * P;
+  const dr = 1 + 0.033 * Math.cos(2 * Math.PI * J / 365);
+  const dec = 0.409 * Math.sin(2 * Math.PI * J / 365 - 1.39);
+  const x = -Math.tan(lat) * Math.tan(dec);
+  const ws = Math.acos(Math.min(1, Math.max(-1, x)));
+  const Ra = 24 * 60 / Math.PI * 0.0820 * dr *
+             (ws * Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.sin(ws));
+  const N = 24 / Math.PI * ws;
+  const n = Math.min(Math.max(+c.sun || 0, 0), N);
+  const Rs = (0.25 + 0.50 * n / Math.max(N, 1e-6)) * Ra;
+  const Rso = (0.75 + 2e-5 * elev) * Ra;
+  const r = Rso > 0 ? Math.min(Rs / Rso, 1) : 0;
+  const Rns = 0.77 * Rs;
+  const Rnl = 4.903e-9 * (Math.pow(tmax + 273.16, 4) + Math.pow(tmin + 273.16, 4)) / 2 *
+              (0.34 - 0.14 * Math.sqrt(Math.max(ea, 0))) * (1.35 * r - 0.35);
+  const Rn = Rns - Rnl;
+  const num = 0.408 * delta * Rn + gamma * (900 / (tmean + 273)) * u2 * (es - ea);
+  const den = delta + gamma * (1 + 0.34 * u2);
+  const v = den > 0 ? num / den : 0;
+  return Number.isFinite(v) ? Math.max(0, v) : 0;
+}
+
+/* ---------- All calculations ---------- */
+function compute(){
+  const et0d = state.climate.map((c, i) => et0Month(c, +state.lat || 0, +state.elev || 0, i));
+  const et0m = et0d.map((v, i) => v * DAYS[i]);
+  const et0y = et0m.reduce((a, b) => a + b, 0);
+  // Rain values are monthly totals (mm per month)
+  const rainSum = state.climate.reduce((a, c) => a + Math.max(0, +c.rain || 0), 0);
+
+  let peakEt = 0, peakEtIdx = 0;
+  et0d.forEach((v, i) => { if (v > peakEt) { peakEt = v; peakEtIdx = i; } });
+
+  const ea = Math.min(1, Math.max(0.1, +state.ea || 0.9));
+  const crops = state.crops.map(c => {
+    const lr = Math.min(0.9, Math.max(0, (+c.lr || 0) / 100));
+    const area = Math.max(0, +c.area || 0);
+    const from = Math.round(+c.from || 1), to = Math.round(+c.to || 12);
+    const kc = Math.max(0, +c.kc || 0);
+    let etcMm = 0;
+    const monthly = [];
+    for (let m = 0; m < 12; m++){
+      const mon = m + 1;
+      const active = from <= to ? (mon >= from && mon <= to) : (mon >= from || mon <= to);
+      const e = active ? kc * et0m[m] : 0;
+      etcMm += e;
+      const grossDepth = e / ((1 - lr) * ea);
+      monthly.push(grossDepth * area * 10);
+    }
+    const grossMm = etcMm / ((1 - lr) * ea);
+    return {
+      etcMm, grossMm,
+      netV: etcMm * area * 10,
+      grossV: grossMm * area * 10,
+      monthly
+    };
+  });
+
+  const monthly = [];
+  for (let m = 0; m < 12; m++) monthly.push(crops.reduce((a, c) => a + c.monthly[m], 0));
+  const annualNet = crops.reduce((a, c) => a + c.netV, 0);
+  const annualGross = crops.reduce((a, c) => a + c.grossV, 0);
+  const totalArea = state.crops.reduce((a, c) => a + Math.max(0, +c.area || 0), 0);
+
+  let peakIdx = 0, peakVol = 0;
+  monthly.forEach((v, i) => { if (v > peakVol) { peakVol = v; peakIdx = i; } });
+  const peakDaily = peakVol / DAYS[peakIdx];
+  const pf = Math.max(0, +state.peakFactor || 0);
+  const hours = Math.max(0.1, +state.hours || 0);
+  const designDay = peakDaily * pf;
+  const designQ = designDay / hours;
+
+  // Head and pump
+  const h = state.head, p = state.pump;
+  const Qs = designQ / 3600;
+  const sdr = Math.max(2.5, +h.sdr || 17);
+  const idMm = Math.max(1, (+h.mainOD || 0) * (1 - 2 / sdr));
+  const idM = idMm / 1000;
+  const vel = Qs / (Math.PI * idM * idM / 4);
+  const hf = 10.67 * Math.max(0, +h.mainLen || 0) * Math.pow(Math.max(Qs, 0), 1.852) /
+             (Math.pow(Math.max(+h.c || 150, 1), 1.852) * Math.pow(idM, 4.87));
+  const friction = hf * 1.10 + Math.max(0, +h.valves || 0);
+  const tdh = Math.max(0, +h.swl || 0) + Math.max(0, +h.drawdown || 0) + Math.max(0, +h.freeboard || 0) +
+              Math.max(0, +h.emitter || 0) + Math.max(0, +h.filter || 0) + friction;
+  const hydKw = 9.81 * Qs * tdh;
+  const eff = Math.max(0.05, (+p.etaP || 0) * (+p.etaM || 0));
+  const elecKw = hydKw / eff;
+  const specKwh = designQ > 0 ? elecKw / designQ : 0;
+  const peakDayEnergy = elecKw * hours;
+  const pv = (+p.sunHours > 0 && +p.pr > 0) ? peakDayEnergy / ((+p.sunHours) * (+p.pr)) : 0;
+  const pvSpec = pv > 0 ? Math.ceil(pv / 5) * 5 : 0;
+  const annualEnergy = specKwh * annualGross;
+
+  // Leaching helper
+  const l = state.leach;
+  const ecw = Math.max(0, +l.ecw || 0), thresh = Math.max(0, +l.thresh || 0);
+  const slope = Math.max(0.1, +l.slope || 0), maxEce = Math.max(0.1, +l.maxEce || 0);
+  const ece90 = thresh + 10 / slope;
+  const lrDrip = ecw / (2 * maxEce);
+  const lrConvDen = 5 * ece90 - ecw;
+  const lrConv = lrConvDen > 0 ? ecw / lrConvDen : NaN;
+
+  return {et0d, et0m, et0y, rainSum, peakEt, peakEtIdx, crops, monthly, annualNet, annualGross, totalArea,
+          peakIdx, peakDaily, designDay, designQ, idMm, vel, hf, friction, tdh, hydKw, elecKw,
+          specKwh, peakDayEnergy, pv, pvSpec, annualEnergy, ece90, lrDrip, lrConv};
+}
+
+/* ---------- Tables ---------- */
+const CLIMATE_FIELDS = [
+  ['tmax','Tmax (°C)','0.1'], ['tmin','Tmin (°C)','0.1'], ['rh','RH (%)','1'],
+  ['u2','Wind u₂ (m/s)','0.01'], ['sun','Sunshine (h/d)','0.1'], ['rain','Rain (mm)','0.1']
+];
+
+function renderClimate(){
+  const body = state.climate.map((c, i) => {
+    const inputs = CLIMATE_FIELDS.map(([f, , step]) =>
+      `<td class="num"><input type="number" step="${step}" data-bind="climate" data-i="${i}" data-f="${f}" value="${c[f]}"></td>`).join('');
+    return `<tr><td>${MONTHS[i]}</td>${inputs}<td class="num val" id="et0d-${i}"></td><td class="num val" id="et0m-${i}"></td></tr>`;
+  }).join('');
+  $('climateBody').innerHTML = body;
+}
+
+function monthSelect(i, f, val){
+  const opts = MONTHS.map((m, j) => `<option value="${j + 1}"${j + 1 === val ? ' selected' : ''}>${m}</option>`).join('');
+  return `<select data-bind="crop" data-i="${i}" data-f="${f}">${opts}</select>`;
+}
+
+function renderCrops(){
+  const body = state.crops.map((c, i) => `<tr>
+    <td><input type="text" data-bind="crop" data-i="${i}" data-f="name" value="${esc(c.name)}"></td>
+    <td class="num"><input type="number" step="0.1" min="0" data-bind="crop" data-i="${i}" data-f="area" value="${c.area}"></td>
+    <td class="num"><input type="number" step="0.01" min="0" data-bind="crop" data-i="${i}" data-f="kc" value="${c.kc}"></td>
+    <td class="num"><input type="number" step="1" min="0" max="90" data-bind="crop" data-i="${i}" data-f="lr" value="${c.lr}"></td>
+    <td>${monthSelect(i, 'from', c.from)}</td>
+    <td>${monthSelect(i, 'to', c.to)}</td>
+    <td class="num val" id="cetc-${i}"></td>
+    <td class="num val" id="cgross-${i}"></td>
+    <td class="num val" id="cnetv-${i}"></td>
+    <td class="num val" id="cgrossv-${i}"></td>
+    <td><button class="rm" title="Remove crop" aria-label="Remove crop" data-act="rmcrop" data-i="${i}">×</button></td>
+  </tr>`).join('');
+  $('cropBody').innerHTML = body;
+}
+
+/* ---------- Paint results ---------- */
+function paint(){
+  const r = compute();
+
+  r.et0d.forEach((v, i) => {
+    setText('et0d-' + i, fmt(v, 2));
+    setText('et0m-' + i, fmt(r.et0m[i], 0));
+  });
+  setText('et0Year', fmt(r.et0y, 0));
+  setText('rainYear', fmt(r.rainSum, 0));
+  setText('peakEt', fmt(r.peakEt, 2));
+  setText('peakEtMonth', MONTHS[r.peakEtIdx]);
+
+  r.crops.forEach((c, i) => {
+    setText('cetc-' + i, fmt(c.etcMm, 0));
+    setText('cgross-' + i, fmt(c.grossMm, 0));
+    setText('cnetv-' + i, fmt(c.netV, 0));
+    setText('cgrossv-' + i, fmt(c.grossV, 0));
+  });
+  setText('totalArea', fmt(r.totalArea, 1));
+  setText('totalNetV', fmt(r.annualNet, 0));
+  setText('totalGrossV', fmt(r.annualGross, 0));
+
+  const maxV = Math.max.apply(null, r.monthly.concat([1]));
+  $('chart').innerHTML = r.monthly.map((v, i) => {
+    const h = (v / maxV) * 100;
+    return `<div class="bcol" title="${MONTHS[i]}: ${fmt(v, 0)} m³">
+      <div class="bwrap"><div class="bar" style="height:${Math.max(1, h).toFixed(1)}%"></div></div>
+      <span class="bv">${fmt(v / 1000, 1)}</span>
+      <span class="bm">${MONTHS[i]}</span>
+    </div>`;
+  }).join('');
+
+  setText('annualGross', fmt(r.annualGross, 0));
+  setText('peakMonth', MONTHS[r.peakIdx]);
+  setText('peakDaily', fmt(r.peakDaily, 1));
+  setText('designDay', fmt(r.designDay, 0));
+  setText('designQ', fmt(r.designQ, 1));
+
+  setText('lEce90', fmt(r.ece90, 1));
+  setText('lLrDrip', fmt(r.lrDrip * 100, 1));
+  setText('lLrConv', Number.isFinite(r.lrConv) ? fmt(r.lrConv * 100, 1) : 'not possible');
+
+  setText('pQ', fmt(r.designQ, 1));
+  setText('pVel', fmt(r.vel, 2));
+  setText('pFric', fmt(r.friction, 1));
+  setText('pTdh', fmt(r.tdh, 1));
+  setText('pHyd', fmt(r.hydKw, 2));
+  setText('pElec', fmt(r.elecKw, 1));
+  setText('pSpec', fmt(r.specKwh, 2));
+  setText('pPeakDay', fmt(r.peakDayEnergy, 0));
+  setText('pPv', fmt(r.pv, 1));
+  setText('pPvSpec', fmt(r.pvSpec, 0));
+  setText('pYear', fmt(r.annualEnergy, 0));
+}
+
+/* ---------- Input binding ---------- */
+function onInput(e){
+  const el = e.target;
+  const bind = el.dataset && el.dataset.bind;
+  if (!bind) return;
+  let v;
+  if (el.type === 'number'){
+    v = el.value === '' ? 0 : parseFloat(el.value);
+    if (!Number.isFinite(v)) return;
+  } else {
+    v = el.value;
+  }
+  const f = el.dataset.f;
+  if (bind === 'crop'){
+    const i = +el.dataset.i;
+    if (!state.crops[i]) return;
+    state.crops[i][f] = (f === 'name') ? String(v) : (f === 'from' || f === 'to' ? Math.round(v) : v);
+  } else if (bind === 'climate'){
+    const i = +el.dataset.i;
+    if (!state.climate[i]) return;
+    state.climate[i][f] = v;
+  } else if (bind === 'head' || bind === 'pump' || bind === 'leach'){
+    state[bind][f] = v;
+  } else {
+    state[bind] = v;
+  }
+  paint();
+}
+document.addEventListener('input', onInput);
+document.addEventListener('change', onInput);
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'rmcrop'){
+    if (state.crops.length > 1){
+      state.crops.splice(+b.dataset.i, 1);
+      renderCrops();
+      paint();
+    }
+  } else if (act === 'addcrop'){
+    state.crops.push({name:'New crop', area:0.5, kc:0.70, lr:10, from:1, to:12});
+    renderCrops();
+    paint();
+  } else if (act === 'reset'){
+    state = clone(DEFAULTS);
+    renderCrops();
+    syncInputs();
+    paint();
+  }
+});
+
+function syncInputs(){
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    const b = el.dataset.bind, f = el.dataset.f;
+    let v;
+    if (b === 'crop'){
+      const row = state.crops[+el.dataset.i];
+      if (!row) return;
+      v = row[f];
+    } else if (b === 'climate'){
+      const row = state.climate[+el.dataset.i];
+      if (!row) return;
+      v = row[f];
+    } else if (b === 'head' || b === 'pump' || b === 'leach'){
+      v = state[b][f];
+    } else {
+      v = state[b];
+    }
+    el.value = v;
+  });
+}
+
+/* ---------- Init ---------- */
+renderClimate();
+renderCrops();
+syncInputs();
+paint();
+</script>
+</body>
+</html>
