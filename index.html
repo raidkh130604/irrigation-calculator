@@ -58,6 +58,18 @@
   footer{max-width:1120px;margin:0 auto;padding:0 20px 36px;color:var(--muted);font-size:.8rem}
   .val{font-variant-numeric:tabular-nums}
   .ok{color:var(--accent)}
+  .welcome{max-width:760px;margin:0 auto;padding:64px 20px 40px}
+  .welcome .eyebrow{margin:0 0 8px;color:var(--accent);font-weight:600;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase}
+  .welcome h1{margin:0 0 10px;font-size:2.1rem;letter-spacing:-.02em;line-height:1.15}
+  .welcome .lead{margin:0 0 22px;font-size:1.05rem;color:var(--muted);max-width:60ch}
+  .welcome ol{margin:0 0 22px;padding:0;list-style:none;display:grid;gap:10px}
+  .welcome li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;display:flex;gap:12px;align-items:baseline}
+  .welcome li b{color:var(--accent);flex:none}
+  .welcome li span{color:var(--muted);font-size:.9rem}
+  .welcome .btn{font-size:1rem;padding:10px 22px}
+  .welcome .fine{margin:18px 0 0;color:var(--muted);font-size:.82rem}
+  .backlink{margin-top:8px;font-size:.82rem}
+  .backlink button{border:none;background:none;color:var(--accent);cursor:pointer;font:inherit;padding:0;text-decoration:underline}
   @media print{
     body{background:#fff}
     .btn,.rm{display:none}
@@ -67,9 +79,24 @@
 </style>
 </head>
 <body>
+<section class="welcome" id="welcome">
+  <p class="eyebrow">Oued Souf · Algeria</p>
+  <h1>El Oued Irrigation Calculator</h1>
+  <p class="lead">A small tool for a 5 ha mixed farm in El Oued. It estimates how much water the crops need, the pump head, and the size of a solar array. Change any number and the results update at once.</p>
+  <ol>
+    <li><b>1</b><div><strong>Climate and ET₀</strong><br><span>Monthly temperature, humidity, wind, and sunshine. Gives the reference crop water use (ET₀).</span></div></li>
+    <li><b>2</b><div><strong>Crops and water demand</strong><br><span>Area, crop factor (Kc), and leaching fraction for each crop. Gives the monthly and yearly water demand.</span></div></li>
+    <li><b>3</b><div><strong>Pump head and solar pumping</strong><br><span>Well depth and pipe data. Gives the total head, the power, and the solar array size.</span></div></li>
+  </ol>
+  <button class="btn solid" data-act="enter" id="enterBtn">Open the calculator</button>
+  <p class="fine">The default values come from published El Oued data and assumptions. Replace them with your site data. The results are not a construction design.</p>
+</section>
+
+<div id="app" hidden>
 <header>
   <h1>El Oued Irrigation Calculator</h1>
   <p class="sub">Preliminary design tool · ET₀ · crop water demand · pump head and solar pumping · 5 ha mixed farm, Oued Souf</p>
+  <p class="backlink"><button data-act="home">Back to welcome page</button></p>
 </header>
 <div class="banner">
   <div><strong>Preliminary tool.</strong> The default values come from published El Oued data and assumptions in the assessment document. Replace them with your site data. The results are not a construction design.</div>
@@ -204,6 +231,7 @@
 <footer>
   Formulas: FAO-56 (Allen et al., 1998), FAO-29 (Ayers &amp; Westcot, 1985), Hazen–Williams. SI units. See the assessment document for sources, data labels [P], [C], [A] and [M], and the list of site data to collect.
 </footer>
+</div>
 
 <script>
 'use strict';
@@ -501,7 +529,15 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   const act = b.dataset.act;
-  if (act === 'rmcrop'){
+  if (act === 'enter'){
+    $('welcome').hidden = true;
+    $('app').hidden = false;
+    window.scrollTo(0, 0);
+  } else if (act === 'home'){
+    $('app').hidden = true;
+    $('welcome').hidden = false;
+    window.scrollTo(0, 0);
+  } else if (act === 'rmcrop'){
     if (state.crops.length > 1){
       state.crops.splice(+b.dataset.i, 1);
       renderCrops();
